@@ -1,0 +1,36 @@
+# 示例模板；复制为robot_hardware.yaml，逐台填写编号、车型、网络/CAN和实测安装量。
+# 示例安装数值继承交付基线，不能当作新机器的实测结果。
+schema_version: 1
+robot_id: configure-me
+robot_model: null
+hardware:
+  l1:
+    can_interface: can3
+    lidar:
+      ip: 192.168.1.194
+      host_ip: 192.168.1.5
+      interface: enP8p1s0
+    installation:
+      robot_height: 1.6
+      height_confirmed: false
+      sensor_height: 0.25
+      body_to_base_x: -0.18
+      body_to_base_y: 0.0
+      body_to_base_roll: 0.004997
+      body_to_base_pitch: -0.420735
+      body_to_base_yaw: 0.0
+  k1:
+    can_interface: can3
+    lidar:
+      ip: 192.168.1.104
+      host_ip: 192.168.1.5
+      interface: enP8p1s0
+    installation:
+      robot_height: 1.6
+      height_confirmed: false
+      sensor_height: 0.25
+      body_to_base_x: -0.14
+      body_to_base_y: 0.0
+      body_to_base_roll: 0.004997
+      body_to_base_pitch: -0.420735
+      body_to_base_yaw: 0.0

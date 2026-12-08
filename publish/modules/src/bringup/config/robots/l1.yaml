@@ -1,0 +1,30 @@
+model: l1
+drive_model: l1_diff
+geometry:
+  length: 0.55
+  width: 0.44
+  mapped_planning_width: 0.34
+  robot_height: 1.6
+  height_confirmed: true
+  sensor_height: 0.25
+  body_to_base_x: -0.18
+navigation:
+  forward: 0.3
+  reverse: 0.1
+  lateral: 0.0
+  angular: 0.3
+  acceleration:
+  - 0.3
+  - 0.0
+  - 0.4
+  deceleration:
+  - 0.5
+  - 0.0
+  - 0.6
+chassis:
+  drive_model: l1_diff
+  max_linear_speed: 0.83
+  max_angular_speed: 2.66
+  send_rate: 200.0
+  command_timeout: 0.5
+  fastlio_health_loss_grace: 0.3

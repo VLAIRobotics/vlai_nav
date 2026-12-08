@@ -1,0 +1,19 @@
+{
+  "source_edition": "nav2.0-source-2026.12.08-1",
+  "delivery_baseline": "nav2.0-clean-final-2026.11.25-1",
+  "delivery_manifest_sha256": "78de20adbee6982de29ba199e8bf5813b2a4a6b4c8692deb975a1b061124a405",
+  "supported_robots": [
+    "l1",
+    "k1"
+  ],
+  "navigation_modes": [
+    "unmapped",
+    "mapped"
+  ],
+  "includes_build_outputs": false,
+  "includes_site_maps": false,
+  "note": "Runtime C++ algorithms and model navigation baselines are copied unchanged. Per-machine hardware configuration is local and untracked.",
+  "repository": "VLAIRobotics/vlai_nav",
+  "repository_version": "v1.0.0",
+  "workspace": "publish/modules"
+}

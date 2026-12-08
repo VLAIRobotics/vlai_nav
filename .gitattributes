@@ -1,0 +1,16 @@
+# Preserve vendored source bytes and release fingerprints across Git checkouts.
+* -text
+# Executed scripts and configuration use LF on every platform.
+*.sh text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.xml text eol=lf
+*.cmake text eol=lf
+*.in text eol=lf
+*.txt text eol=lf
+*.ply binary
+*.pcd binary
+*.png binary
+*.jpg binary

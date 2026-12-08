@@ -1,0 +1,20 @@
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <PlanFailureRetry goal="{goal}" path="{path}" max_attempts="3" retry_delay="1.0" timeout="5.0">
+    <PipelineSequence name="NavigateWithReplanning">
+      <RateController hz="5.0">
+        <Sequence name="CheckGoalThenPlan">
+          <PathCollisionFree goal="{goal}" check_path="false" check_goal="true"
+            allow_unknown="false"/>
+          <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+        </Sequence>
+      </RateController>
+      <FollowPathRetry goal="{goal}" path="{path}">
+        <FollowPath path="{path}" controller_id="FollowPath"/>
+        <PathCollisionFree goal="{goal}" check_path="false" check_goal="true"
+          allow_unknown="false"/>
+      </FollowPathRetry>
+    </PipelineSequence>
+    </PlanFailureRetry>
+  </BehaviorTree>
+</root>

@@ -1,0 +1,51 @@
+model: k1
+drive_model: k1_omni
+geometry:
+  length: 0.5
+  width: 0.5
+  mapped_planning_width: 0.5
+  robot_height: 1.6
+  height_confirmed: false
+  sensor_height: 0.25
+  body_to_base_x: -0.14
+navigation:
+  point_filter_num: 3
+  forward: 0.3
+  reverse: 0.1
+  lateral: 0.05
+  angular: 0.4
+  heading_alignment_weight: 50.0
+  forward_preference_weight: 20.0
+  acceleration:
+  - 0.3
+  - 0.1
+  - 0.4
+  deceleration:
+  - 0.5
+  - 0.2
+  - 0.6
+  global_inflation: 0.1
+  mapped_global_inflation: 0.05
+  local_inflation: 0.1
+  min_obstacle_dist: 0.08
+  inflation_dist: 0.1
+  optimization_obstacle_distance: 1.0
+  velocity_timeout: 0.5
+chassis:
+  drive_model: k1_omni
+  max_linear_speed: 0.8
+  max_angular_speed: 2.0
+  send_rate: 50.0
+  command_timeout: 0.25
+  fastlio_health_loss_grace: 0.1
+  require_auto_cmd_valid: true
+  require_reverse_costmap: true
+  reverse_odometry_topic: /chassis/state
+  reverse_odometry_timeout: 0.2
+  reverse_costmap_timeout: 0.75
+  reverse_projection_time: 0.25
+  reverse_linear_deceleration: 0.3
+  reverse_angular_deceleration: 0.6
+  reverse_safety_margin: 0.02
+  reverse_unknown_is_blocked: true
+  reverse_block_cost: 254

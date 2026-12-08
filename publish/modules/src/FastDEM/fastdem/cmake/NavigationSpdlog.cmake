@@ -1,0 +1,33 @@
+# ROS 2 Humble uses the Ubuntu shared spdlog. An unrelated /usr/local static
+# spdlog can override its symbols and crash ROS logging despite a successful link.
+set(_navigation_spdlog_dir "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/cmake/spdlog")
+if(NOT EXISTS "${_navigation_spdlog_dir}/spdlogConfig.cmake")
+  message(FATAL_ERROR "Install the Ubuntu libspdlog-dev matching ROS 2; expected ${_navigation_spdlog_dir}")
+endif()
+if(TARGET spdlog::spdlog)
+  foreach(_config "" "_NONE" "_RELEASE" "_NOCONFIG")
+    get_target_property(_location spdlog::spdlog "IMPORTED_LOCATION${_config}")
+    if(_location AND NOT _location MATCHES "^(/usr)?/lib/${CMAKE_LIBRARY_ARCHITECTURE}/")
+      message(FATAL_ERROR "A conflicting spdlog is already imported: ${_location}. Find fastdem before importing another spdlog.")
+    endif()
+  endforeach()
+endif()
+set(spdlog_DIR "${_navigation_spdlog_dir}" CACHE PATH "spdlog matching ROS 2 Humble" FORCE)
+find_package(spdlog REQUIRED CONFIG PATHS "${_navigation_spdlog_dir}" NO_DEFAULT_PATH)
+
+# GCC searches /usr/local/include before /usr/include even if the latter is
+# supplied explicitly. A private include shim keeps headers paired with the lib.
+function(navigation_spdlog_headers target)
+  get_target_property(_dirs spdlog::spdlog INTERFACE_INCLUDE_DIRECTORIES)
+  foreach(_dir IN LISTS _dirs)
+    if(EXISTS "${_dir}/spdlog/spdlog.h")
+      set(_shim "${CMAKE_CURRENT_BINARY_DIR}/dependency_headers")
+      file(MAKE_DIRECTORY "${_shim}")
+      file(REMOVE "${_shim}/spdlog")
+      file(CREATE_LINK "${_dir}/spdlog" "${_shim}/spdlog" SYMBOLIC)
+      target_include_directories(${target} BEFORE PRIVATE "${_shim}")
+      return()
+    endif()
+  endforeach()
+  message(FATAL_ERROR "spdlog headers matching the selected system library were not found")
+endfunction()

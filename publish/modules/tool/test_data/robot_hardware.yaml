@@ -1,0 +1,33 @@
+# Synthetic test fixture only; production starts use config/robot_hardware.yaml.
+schema_version: 1
+robot_id: offline-regression
+robot_model: null
+hardware:
+  l1:
+    can_interface: can3
+    lidar:
+      ip: 192.168.1.194
+      host_ip: 192.168.1.5
+      interface: enP8p1s0
+    installation:
+      robot_height: null
+      sensor_height: null
+      body_to_base_x: null
+      body_to_base_y: null
+      body_to_base_roll: null
+      body_to_base_pitch: null
+      body_to_base_yaw: null
+  k1:
+    can_interface: can3
+    lidar:
+      ip: 192.168.1.104
+      host_ip: 192.168.1.5
+      interface: enP8p1s0
+    installation:
+      robot_height: null
+      sensor_height: null
+      body_to_base_x: null
+      body_to_base_y: null
+      body_to_base_roll: null
+      body_to_base_pitch: null
+      body_to_base_yaw: null
