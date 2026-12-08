@@ -1,6 +1,7 @@
 import ast
 import importlib.util
 import math
+import re
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
@@ -767,9 +768,14 @@ class NavigationConfigTest(unittest.TestCase):
 
     def test_chassis_can_preflight_requires_active_controller_and_bitrate(self):
         launch_path = Path(__file__).resolve().parents[1] / "launch" / "map_navigation.launch.py"
-        spec = importlib.util.spec_from_file_location("map_navigation_can_launch", launch_path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        # Exercise the real pure parser without requiring ROS launch imports in source CI.
+        tree = ast.parse(launch_path.read_text())
+        parser = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                      and node.name == "inspect_chassis_can_interface")
+        namespace = {"re": re}
+        exec(compile(ast.Module(body=[parser], type_ignores=[]), str(launch_path), "exec"),
+             namespace)
+        inspect_interface = namespace["inspect_chassis_can_interface"]
 
         ready_output = (
             "3: can3: <NOARP,UP,LOWER_UP,ECHO> mtu 16 qdisc pfifo_fast state UP\n"
@@ -777,22 +783,22 @@ class NavigationConfigTest(unittest.TestCase):
             "    can state ERROR-ACTIVE (berr-counter tx 0 rx 0) restart-ms 0\n"
             "      bitrate 500000 sample-point 0.750\n"
         )
-        self.assertEqual(module.inspect_chassis_can_interface(ready_output, 0),
+        self.assertEqual(inspect_interface(ready_output, 0),
                          (True, "ERROR-ACTIVE"))
         for state in ("BUS-OFF", "STOPPED", "ERROR-PASSIVE", "ERROR-WARNING"):
             with self.subTest(state=state):
                 output = ready_output.replace("ERROR-ACTIVE", state)
-                self.assertEqual(module.inspect_chassis_can_interface(output, 0),
+                self.assertEqual(inspect_interface(output, 0),
                                  (False, state))
 
-        self.assertEqual(module.inspect_chassis_can_interface(
+        self.assertEqual(inspect_interface(
             ready_output.replace("can state ERROR-ACTIVE", "can state"), 0),
             (False, "UNKNOWN"))
-        self.assertFalse(module.inspect_chassis_can_interface(
+        self.assertFalse(inspect_interface(
             ready_output.replace("UP,LOWER_UP", "LOWER_UP"), 0)[0])
-        self.assertFalse(module.inspect_chassis_can_interface(
+        self.assertFalse(inspect_interface(
             ready_output.replace("bitrate 500000 sample-point 0.750", ""), 0)[0])
-        self.assertFalse(module.inspect_chassis_can_interface(ready_output, 1)[0])
+        self.assertFalse(inspect_interface(ready_output, 1)[0])
 
     def test_map_navigation_enables_live_local_terrain_and_gates_on_fresh_data(self):
         config = yaml.safe_load((CONFIG / "nav2_map_navigation.yaml").read_text())
@@ -826,11 +832,13 @@ class NavigationConfigTest(unittest.TestCase):
             keyword.arg == "convert_types" and isinstance(keyword.value, ast.Constant) and
             keyword.value.value is True for keyword in rewritten_yaml.keywords))
 
-        spec = importlib.util.spec_from_file_location("map_navigation_launch", launch_path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        description = module.generate_launch_description()
-        self.assertTrue(description.entities)
+        # Configuration/AST checks run everywhere; instantiate only in a ROS environment.
+        if all(importlib.util.find_spec(name) for name in ("launch", "launch_ros", "nav2_common")):
+            spec = importlib.util.spec_from_file_location("map_navigation_launch", launch_path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            description = module.generate_launch_description()
+            self.assertTrue(description.entities)
         self.assertIn('"require_terrain_status": ParameterValue(require_terrain, value_type=bool)',
                       launch_source)
         self.assertIn('"require_terrain", default_value="false"', launch_source)
