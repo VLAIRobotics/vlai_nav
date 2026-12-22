@@ -57,13 +57,8 @@ rosidl_generate_interfaces(${LIVOX_INTERFACES}
   LIBRARY_NAME ${PROJECT_NAME}
 )
 
-## make sure the livox_lidar_sdk_shared library is installed
-find_library(LIVOX_LIDAR_SDK_LIBRARY liblivox_lidar_sdk_shared.so /usr/local/lib REQUIRED)
-
-##
-find_path(LIVOX_LIDAR_SDK_INCLUDE_DIR
-  NAMES "livox_lidar_api.h" "livox_lidar_def.h"
-  REQUIRED)
+# Build the same private SDK for both chassis, independently of /usr/local.
+include(cmake/livox_sdk.cmake)
 
 ## PCL library
 link_directories(${PCL_LIBRARY_DIRS})
@@ -91,7 +86,9 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
   src/call_back/livox_lidar_callback.cpp
 )
 
-target_include_directories(${PROJECT_NAME} PRIVATE ${livox_sdk_INCLUDE_DIRS})
+add_dependencies(${PROJECT_NAME} vlai_livox_sdk_build)
+target_include_directories(${PROJECT_NAME} BEFORE PRIVATE ${LIVOX_LIDAR_SDK_INCLUDE_DIR})
+set_target_properties(${PROJECT_NAME} PROPERTIES INSTALL_RPATH "$ORIGIN;/opt/ros/humble/lib")
 
 # get include directories of custom msg headers
 # ROS 2 Humble uses the distro-agnostic typesupport target API.
@@ -110,7 +107,6 @@ endif()
 target_include_directories(${PROJECT_NAME} PUBLIC
   ${PCL_INCLUDE_DIRS}
   ${APR_INCLUDE_DIRS}
-  ${LIVOX_LIDAR_SDK_INCLUDE_DIR}
   ${LIVOX_INTERFACES_INCLUDE_DIRECTORIES}   # for custom msgs
   3rdparty
   src

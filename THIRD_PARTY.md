@@ -7,7 +7,8 @@
 | FAST_LIO_ROS2 | package.xml为BSD；LICENSE为GNU GPL Version 2；子库保留各自版权头 | **待权利人确认冲突**，不能直接按BSD发布 |
 | patchwork-plusplus | ros/package.xml为GPL-3.0；ros/LICENSE为MIT；cpp/cmake/LICENSE说明Eigen相关许可 | **待确认**ROS包装、核心及其历史版本各自范围，保留原文件 |
 | bbs3d_ros2 / 3d_bbs | MIT，两个LICENSE及UPSTREAM.md | 保留文本、作者和已记录提交 |
-| livox_ros_driver2 | LICENSE.txt说明MIT；RapidJSON另有license.txt | 保留分组件条款；SDK2作为外部安装依赖，不把本机SDK二进制放进仓库 |
+| livox_ros_driver2 | LICENSE.txt说明MIT；RapidJSON另有license.txt | 保留分组件条款 |
+| [Livox SDK2 1.5.2](https://github.com/Livox-SDK/Livox-SDK2/tree/c0796f04c143143899c87a773d9f6b7136453c0b) | 按上游 LICENSE.txt 中列出的组件与条款处理 | 构建时获取源码，项目补丁绑定 UDP 网口、隔离日志符号并设置独立库名。安装时随库保留 LICENSE.txt |
 | small_gicp | MIT，LICENSE；包含上游注册测试数据 | 保留版权和测试数据 |
 | small_gicp_relocalization | package.xml声明MIT，未附独立LICENSE | 保留声明；权利人需确认本地新增/修改代码授权 |
 | teb_local_planner | BSD声明与LICENSE | 保留版权文本、修改源码和插件声明 |

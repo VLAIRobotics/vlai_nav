@@ -7,6 +7,7 @@ hardware:
   l1:
     can_interface: can3
     lidar:
+      model: mid360  # mid360 / mid360s / mid360l
       ip: 192.168.1.194
       host_ip: 192.168.1.5
       interface: enP8p1s0
@@ -22,7 +23,8 @@ hardware:
   k1:
     can_interface: can3
     lidar:
-      ip: 192.168.1.104
+      model: mid360l  # mid360 / mid360s / mid360l
+      ip: 192.168.1.171
       host_ip: 192.168.1.5
       interface: enP8p1s0
     installation:

@@ -8,11 +8,11 @@ VLAI Robotics navigation source workspace for L1 differential-drive and K1 omnid
 
 VLAI Robotics 未来动力 L1 / K1 导航源码交付工程，提供无预先地图导航、有图重定位导航、建图、地图处理、诊断和硬件适配配置。
 
-当前版本：**v1.0.0**（2026-12-08）。更新记录见 [CHANGELOG.md](CHANGELOG.md)，原始交付基线见 [SOURCE_BASELINE.json](SOURCE_BASELINE.json)。
+当前版本为 **v1.1.0**（2026-12-22）。L1 和 K1 均支持 Mid-360L。更新记录见 [CHANGELOG.md](CHANGELOG.md)，原始交付基线见 [SOURCE_BASELINE.json](SOURCE_BASELINE.json)。
 
 ## 1. 环境与交付范围
 
-- Ubuntu 22.04、ROS 2 Humble、Python 3.10、MID360；原目标机为Orin NX。
+- Ubuntu 22.04、ROS 2 Humble、Python 3.10、Livox Mid-360 系列，目标机为 Orin NX。
 - 支持L1两轮差速和K1四轮全向，每种车型都有无图/有图两种导航模式。
 - Git仓库仅包含源码、示例配置、文档和测试，不包含build/install、单机参数、现场PCD、录包或地图缓存。
 - 无图模式提供实时点到点导航，不包含自动选择探索目标的闭环。不同控制协议的新底盘需要开发适配和实车验收。
@@ -36,7 +36,7 @@ vlai_nav/
 
 ## 3. 首次配置与整体构建
 
-先按 [部署文档](docs/用户使用文档/03_部署维护与当前参数.md) 准备ROS 2、rosdep和Livox SDK2。新终端进入仓库根目录：
+先按 [部署文档](docs/用户使用文档/03_部署维护与当前参数.md) 准备 ROS 2、rosdep 和 patch。首次构建驱动会下载并校验固定版本的 Livox SDK2。离线机器可提前准备同一份压缩包。
 
 ```bash
 git clone https://github.com/VLAIRobotics/vlai_nav.git
@@ -44,8 +44,10 @@ cd vlai_nav
 source /opt/ros/humble/setup.bash
 cd publish/modules
 rosdep install --from-paths src --ignore-src -r -y --rosdistro humble
-cp config/robot_hardware.example.yaml config/robot_hardware.yaml
+cp -n config/robot_hardware.example.yaml config/robot_hardware.yaml
 ```
+
+**L1 和 K1 的无图导航、有图导航、建图均支持 Mid-360L。** 在 `config/robot_hardware.yaml` 的 `hardware.l1.lidar` 或 `hardware.k1.lidar` 中填写 `model: mid360l` 和实际 IP。模板分别以 L1 搭配 Mid-360、K1 搭配 Mid-360L 为例。原有配置省略 `model` 时沿用 `mid360`。
 
 填写本机编号、车型、CAN、雷达IP、主机IP/网卡和安装实测值。单机YAML由Git忽略，生产适配见 [硬件配置与测试](docs/用户使用文档/02_生产硬件配置与测试.md)。修改YAML不会自动配置Linux网络或CAN波特率。
 
@@ -102,14 +104,14 @@ bash tool/start_k1_mapped_navigation.sh "pcd_file:=$pcd_file" enable_chassis:=fa
 
 Git管理可重建源码；源码包和校验文件作为独立发行附件管理，不将压缩包或现场地图提交Git历史。源码包可从 [Releases](https://github.com/VLAIRobotics/vlai_nav/releases) 获取；没有附件的版本也可直接克隆源码构建。
 
-维护者从仓库根目录核对并打包：
+正式打包前按 [源码交付说明](docs/用户使用文档/04_源码交付与移植.md) 更新版本号与清单，再从仓库根目录运行以下命令。
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 publish/modules/tool/check_source_tree.py --check-release
 python3 publish/modules/tool/package_release.py
 ```
 
-源码包文件名为vlai_nav-v1.0.0-source.tar.gz及同名.sha256。源码CI执行无ROS检查，不等于完整Orin编译或实车性能验收；验证边界见交付文档。
+源码CI执行无ROS检查，不等于完整Orin编译或实车性能验收；验证边界见交付文档。
 
 ## Support / 技术支持
 

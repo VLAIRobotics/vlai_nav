@@ -234,7 +234,8 @@ class NavigationConfigTest(unittest.TestCase):
         self.assertIn('DeclareLaunchArgument("point_filter_num", default_value="")',
                       headless_launch)
         self.assertIn('("point_filter_num", point_filter_num)', headless_launch)
-        self.assertIn('"point_filter_num": "3"', core_launch)
+        self.assertIn('DeclareLaunchArgument("point_filter_num", default_value="3")', core_launch)
+        self.assertIn('"point_filter_num": LaunchConfiguration("point_filter_num")', core_launch)
         self.assertIn('"pcd_save_en": "false"', core_launch)
 
     def test_recovery_unknown_policy_matches_each_navigation_config(self):

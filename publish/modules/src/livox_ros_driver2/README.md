@@ -47,38 +47,19 @@ Desktop-Full installation is recommend.
 
 The driver source is already included at `src/livox_ros_driver2` in this workspace.
 
-### 2.2 Build & install the Livox-SDK2
+### 2.2 Livox SDK2 for vlai_nav
 
-  **Note :**
+The ROS 2 Humble build fetches and verifies a pinned SDK2 archive and applies the local network and logging patch. For an offline build, set `VLAI_LIVOX_SDK_ARCHIVE` to the absolute path of the same archive. See the [workspace build guide](../../../../docs/用户使用文档/03_部署维护与当前参数.md).
 
-  Please follow the guidance of installation in the [Livox-SDK2/README.md](https://github.com/Livox-SDK/Livox-SDK2/blob/master/README.md)
+### 2.3 Build the driver in this workspace
 
-### 2.3 Build the Livox ROS Driver 2:
-
-#### For ROS (take Noetic as an example):
-```shell
-source /opt/ros/noetic/setup.sh
-./build.sh ROS1
-```
-
-#### For ROS2 Foxy:
-```shell
-source /opt/ros/foxy/setup.sh
-./build.sh ROS2
-```
-
-#### For ROS2 Humble:
-```shell
-source /opt/ros/humble/setup.sh
-./build.sh humble
-```
-
-#### For ROS2 Jazzy:
+From `publish/modules`, after installing dependencies, run
 
 ```shell
-source /opt/ros/jazzy/setup.sh
-./build.sh jazzy
+bash tool/build_workspace.sh --packages-select livox_ros_driver2
 ```
+
+Use the [project launch instructions](../../../../README.md) for L1 and K1. The examples below document upstream driver APIs and may refer to other ROS distributions.
 
 ### 2.4 Run Livox ROS Driver 2:
 

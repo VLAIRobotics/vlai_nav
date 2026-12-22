@@ -1,0 +1,31 @@
+diff --git a/sdk_core/CMakeLists.txt b/sdk_core/CMakeLists.txt
+index ee410c1..ae3ba54 100644
+--- a/sdk_core/CMakeLists.txt
++++ b/sdk_core/CMakeLists.txt
+@@ -146,0 +147,6 @@ install(TARGETS ${SDK_LIBRARY_STATIC} ${SDK_LIBRARY_SHARED}
++
++set_target_properties(livox_lidar_sdk_shared PROPERTIES OUTPUT_NAME vlai_livox_sdk)
++# Export the SDK's C API only. Its embedded spdlog must not share the ROS registry.
++file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/livox.exports" "{ local: _Z*; };\n")
++set_property(TARGET livox_lidar_sdk_shared APPEND_STRING PROPERTY LINK_FLAGS
++  " -Wl,--version-script=${CMAKE_CURRENT_BINARY_DIR}/livox.exports")
+diff --git a/sdk_core/base/network/unix/network_util.cpp b/sdk_core/base/network/unix/network_util.cpp
+index 175b370..c04941d 100644
+--- a/sdk_core/base/network/unix/network_util.cpp
++++ b/sdk_core/base/network/unix/network_util.cpp
+@@ -32,0 +33,3 @@
++#include <cstdlib>
++#include <cstring>
++
+@@ -49,0 +53,11 @@ socket_t CreateSocket(uint16_t port, bool nonblock, bool reuse_port, bool is_bro
++#ifdef __linux__
++  // Only affect this SDK's own UDP sockets, never DDS or the system routes.
++  const char* iface = std::getenv("VLAI_LIVOX_INTERFACE");
++  if (iface && *iface && setsockopt(sock, SOL_SOCKET, SO_BINDTODEVICE, iface,
++                                    std::strlen(iface) + 1) != 0) {
++    perror("Livox SO_BINDTODEVICE");
++    close(sock);
++    return -1;
++  }
++#endif
++

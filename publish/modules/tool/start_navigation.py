@@ -17,6 +17,8 @@ import tempfile
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+LIVOX_KEYS = {'mid360': 'MID360', 'mid360s': 'Mid360s', 'mid360l': 'Mid360l'}
+LOCAL_SDK = ROOT / 'install/livox_ros_driver2/lib/libvlai_livox_sdk.so'
 INSTALLATION_KEYS = {'robot_height', 'sensor_height', 'body_to_base_x',
                      'body_to_base_y', 'body_to_base_roll', 'body_to_base_pitch',
                      'body_to_base_yaw'}
@@ -80,7 +82,11 @@ def load_hardware(model, overrides):
         raise ValueError(f'hardware belongs to {locked_model}, but {model} was requested; select the correct hardware_file')
     models = _config_mapping(data.get('hardware'), {'l1', 'k1'}, 'hardware')
     selected = _config_mapping(models.get(model), {'can_interface', 'lidar', 'installation'}, f'hardware.{model}')
-    lidar = dict(_config_mapping(selected.get('lidar'), {'ip', 'host_ip', 'interface'}, f'hardware.{model}.lidar'))
+    lidar = dict(_config_mapping(selected.get('lidar'), {'model', 'ip', 'host_ip', 'interface'}, f'hardware.{model}.lidar'))
+    sensor = lidar.get('model', 'mid360')
+    if not isinstance(sensor, str) or sensor.lower() not in LIVOX_KEYS:
+        raise ValueError('lidar.model must be mid360, mid360s or mid360l')
+    lidar['model'] = sensor.lower()
     for key, cli in [('ip', 'lidar_ip'), ('host_ip', 'lidar_host_ip'), ('interface', 'lidar_interface')]:
         if cli in overrides:
             lidar[key] = overrides[cli]
@@ -132,7 +138,11 @@ def check_hardware(settings):
     addresses = {a.get('local') for a in devices[0].get('addr_info', []) if a.get('family') == 'inet'}
     if lidar['host_ip'] not in addresses:
         raise ValueError(f'{lidar["interface"]} does not have host IP {lidar["host_ip"]}; configure Linux networking first')
-    route = ip_json('route', 'get', lidar['ip'])
+    route_args = ['route', 'get', lidar['ip']]
+    if LOCAL_SDK.is_file():
+        # Match the SDK's SO_BINDTODEVICE lookup even on overlapping Wi-Fi subnets.
+        route_args.extend(['oif', lidar['interface']])
+    route = ip_json(*route_args)
     if not route or route[0].get('dev') != lidar['interface'] or route[0].get('prefsrc', route[0].get('src')) != lidar['host_ip']:
         raise ValueError(f'route to {lidar["ip"]} does not use {lidar["interface"]}/{lidar["host_ip"]}; check host routes')
     devices = ip_json('-details', 'link', 'show', 'dev', settings['can_interface'])
@@ -245,7 +255,10 @@ def prepare(model, mode, overrides):
     atomic_yaml(out / 'hardware_effective.yaml', hardware)
     lidar_file = out / 'lidar.json'
     lidar_config = json.loads((ROOT / 'src/livox_ros_driver2/config/MID360_config.json').read_text())
-    host = lidar_config['MID360']['host_net_info'][0]
+    sdk_key = LIVOX_KEYS[lidar['model']]
+    network = lidar_config.pop('MID360')
+    lidar_config[sdk_key] = network
+    host = network['host_net_info'][0]
     host['lidar_ip'] = [lidar['ip']]
     host['host_ip'] = lidar['host_ip']
     lidar_config['lidar_configs'][0]['ip'] = lidar['ip']
@@ -274,7 +287,16 @@ def prepare(model, mode, overrides):
                  f'saved_map_root:={ROOT}/PCD/{model}_saved_navigation']
         if model == 'k1':
             args.append('enable_safe_forward_retry:=false')
-    if model == 'k1':
+    if lidar['model'] == 'mid360l':
+        # Mid-360L manual: IMU in the point-cloud frame (mm) = (23.68, -22.05, -43.86).
+        # FAST-LIO requires the inverse translation in metres. Mount tilt is applied separately.
+        fastlio = yaml.safe_load((ROOT / 'src/FAST_LIO_ROS2/config/mid360.yaml').read_text())
+        params_l = fastlio['/**']['ros__parameters']
+        params_l['mapping']['extrinsic_T'] = [-0.02368, 0.02205, 0.04386]
+        params_l['point_filter_num'] = 2
+        atomic_yaml(out / 'mid360l.yaml', fastlio)
+        args += [f'config_path:={out}', 'config_file:=mid360l.yaml', 'point_filter_num:=2']
+    elif model == 'k1':
         args.append(f'point_filter_num:={nav["point_filter_num"]}')
     for key in ('body_to_base_y', 'body_to_base_roll', 'body_to_base_pitch', 'body_to_base_yaw'):
         if key in hardware['installation_overrides']:
@@ -307,6 +329,8 @@ def mapping_invocation(result, overrides):
         'pcd_save_en': 'false', 'map_en': 'false', 'path_en': 'false',
         'dense_publish_en': 'true', 'scan_publish_en': 'true', 'visualize': 'true',
     }
+    if result['hardware']['lidar']['model'] == 'mid360l':
+        values.update(config_path=result['directory'], config_file='mid360l.yaml', point_filter_num=2)
     values.update({k: v for k, v in result['hardware']['installation_overrides'].items()
                    if k.startswith('body_to_base_')})
     allowed = {'config_file', 'config_path', 'visualize', 'window_radius', 'point_filter_num',
@@ -345,6 +369,9 @@ def main():
             raise ValueError(f'expected name:=value, received {a!r}')
     result = prepare(model, mode, values)
     model = result['model']
+    lidar = result['hardware']['lidar']
+    if not prepare_only and lidar['model'] == 'mid360l' and not LOCAL_SDK.is_file():
+        raise ValueError('Mid-360L requires the local Livox SDK2 and rebuilt driver. See deployment document 03.')
     if check_only:
         print(json.dumps({'hardware': result['hardware'], 'check': check_hardware(result['hardware'])},
                          ensure_ascii=False, indent=2))
@@ -352,6 +379,7 @@ def main():
     if prepare_only:
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return
+    os.environ['VLAI_LIVOX_INTERFACE'] = lidar['interface']
     geo = result['profile']['geometry']
     if model == 'k1' and not geo['height_confirmed']:
         print(f'[K1] robot_height={geo["robot_height"]:.2f}m is provisional; measure the maximum height and set installation.height_confirmed=true in the hardware file', flush=True)
@@ -360,7 +388,7 @@ def main():
     print(f'[{model.upper()} / {mode}] profile={ROOT}/src/bringup/config/robots/{model}.yaml; generated={result["directory"]}', flush=True)
     hw = result['hardware']
     print(f'[{model.upper()}] robot_id={hw["robot_id"]} hardware_file={hw["source_file"]}', flush=True)
-    print(f'[{model.upper()}] lidar={hw["lidar"]["ip"]} host={hw["lidar"]["host_ip"]} interface={hw["lidar"]["interface"]} can_interface={hw["can_interface"]}', flush=True)
+    print(f'[{model.upper()}] lidar_model={lidar["model"]} lidar={lidar["ip"]} host={lidar["host_ip"]} interface={lidar["interface"]} can_interface={hw["can_interface"]}', flush=True)
     if mode == 'mapping':
         if shutil.which('ros2') is None:
             raise ValueError('ros2 is unavailable; source /opt/ros/humble/setup.bash and install/setup.bash first')

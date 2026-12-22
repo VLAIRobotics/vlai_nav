@@ -73,6 +73,60 @@ class RobotHardware(unittest.TestCase):
                         self.assertIn('body_to_base_pitch:=-0.45', command)
                         self.assertFalse(Path(result['mapping']['scan_dir']).exists())
 
+    def test_mid360l_is_independent_of_chassis_and_mode(self):
+        for robot in ('l1', 'k1'):
+            self.data['robot_model'] = robot
+            sensor = self.data['hardware'][robot]['lidar']
+            sensor['model'] = 'mid360l'
+            self.write()
+            for mode in ('mapped', 'unmapped', 'mapping'):
+                with self.subTest(robot=robot, mode=mode):
+                    result = self.prepared(robot, mode)
+                    args = result['mapping']['command'] if mode == 'mapping' else result['args']
+                    launch = dict(a.split(':=', 1) for a in args if ':=' in a)
+                    driver = json.loads(Path(launch['lidar_config_path']).read_text())
+                    self.assertNotIn('MID360', driver)
+                    self.assertEqual(driver['Mid360l']['host_net_info'][0]['lidar_ip'], [sensor['ip']])
+                    self.assertEqual(driver['lidar_configs'][0]['ip'], sensor['ip'])
+                    cfg = Path(launch['config_path']) / launch['config_file']
+                    params = yaml.safe_load(cfg.read_text())['/**']['ros__parameters']
+                    self.assertEqual(params['mapping']['extrinsic_T'], [-.02368, .02205, .04386])
+                    self.assertEqual(params['point_filter_num'], 2)
+                    self.assertEqual(launch['point_filter_num'], '2')
+                    self.assertAlmostEqual(float(launch['body_to_base_x']), -.18 if robot == 'l1' else -.14)
+                    self.assertEqual(params['common']['imu_topic'], '/livox/imu')
+            sensor['model'] = 'mid360s'
+            self.write()
+            other = self.prepared(robot)
+            self.assertIn('Mid360s', json.loads((Path(other['directory']) / 'lidar.json').read_text()))
+            self.assertFalse(any('mid360l.yaml' in a for a in other['args']))
+            sensor['model'] = 'mid360x'
+            self.write()
+            with self.assertRaisesRegex(ValueError, 'lidar.model'):
+                self.prepared(robot)
+
+    def test_mid360l_preview_and_launch_with_private_sdk(self):
+        self.data['hardware']['k1']['lidar']['model'] = 'mid360l'
+        self.write()
+        argv = ['start_navigation.py', 'robot_model:=k1', f'hardware_file:={self.file}']
+        sdk = self.directory / 'libvlai_livox_sdk.so'
+        with patch.object(p, 'LOCAL_SDK', sdk), patch.object(sys, 'argv', argv), \
+             patch.dict(p.os.environ), patch.object(p.os, 'execv') as execute, \
+             contextlib.redirect_stdout(io.StringIO()):
+            with patch.object(sys, 'argv', [*argv, '--prepare-only']):
+                p.main()
+            with self.assertRaisesRegex(ValueError, 'Mid-360L'):
+                p.main()
+            execute.assert_not_called()
+            sdk.touch()
+            self.commands = []
+            with patch.object(p.subprocess, 'run', side_effect=self.fake_ip):
+                p.check_hardware(self.prepared()['hardware'])
+            self.assertIn(['ip', '-j', 'route', 'get', '192.168.77.104', 'oif', 'eth7'], self.commands)
+            p.main()
+            execute.assert_called_once()
+            self.assertEqual(p.os.environ['VLAI_LIVOX_INTERFACE'], 'eth7')
+
     def test_cli_overrides_file_and_hardware_arguments_are_consumed(self):
         argv = ['start_navigation.py', 'robot_model:=k1', 'mode:=mapped',
                 f'hardware_file:={self.file}', 'can_interface:=can7', 'lidar_ip:=192.168.78.104',

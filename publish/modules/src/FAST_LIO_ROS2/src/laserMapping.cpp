@@ -110,7 +110,7 @@ int    effct_feat_num = 0, time_log_counter = 0, scan_count = 0;
 std::atomic<int> publish_count{0};
 int    iterCount = 0, feats_down_size = 0, NUM_MAX_ITERATIONS = 0, laserCloudValidNum = 0, pcd_save_interval = -1, pcd_index = 0;
 bool   point_selected_surf[100000] = {0};
-bool   flg_first_scan = true, flg_exit = false, flg_EKF_inited;
+bool   flg_first_scan = true, flg_EKF_inited;
 bool   scan_pub_en = false, dense_pub_en = false, scan_body_pub_en = false;
 bool    is_first_lidar = true;
 /*** Every abnormality the frame being processed tripped, as ScanFaultReason bits. ***/
@@ -252,14 +252,6 @@ void refresh_output_state()
 
 shared_ptr<Preprocess> p_pre(new Preprocess());
 shared_ptr<ImuProcess> p_imu(new ImuProcess());
-
-void SigHandle(int sig)
-{
-    flg_exit = true;
-    std::cout << "catch sig %d" << sig << std::endl;
-    sig_buffer.notify_all();
-    rclcpp::shutdown();
-}
 
 inline void dump_lio_state_to_log(FILE *fp)  
 {
@@ -2123,13 +2115,18 @@ int main(int argc, char** argv)
 {
     rclcpp::init(argc, argv);
 
-    signal(SIGINT, SigHandle);
-
     auto node = std::make_shared<LaserMappingNode>();
     rclcpp::executors::MultiThreadedExecutor executor(rclcpp::ExecutorOptions(), 3);
     executor.add_node(node);
     executor.spin();
 
+    // rclcpp handles SIGINT on its signal thread. Drop the remaining global
+    // ROS handles before the DDS participant's static teardown at process exit.
+    executor.remove_node(node);
+    raw_body_tf_broadcaster_.reset();
+    pub_fastlio_recovery_state.reset();
+    pub_fastlio_health.reset();
+    node.reset();
     if (rclcpp::ok())
         rclcpp::shutdown();
     if (runtime_pos_log)

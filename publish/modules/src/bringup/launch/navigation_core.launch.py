@@ -56,7 +56,7 @@ def generate_launch_description():
             "dense_publish_en": "true",
             "scan_bodyframe_pub_en": "true",
             "pcd_save_en": "false",
-            "point_filter_num": "3",
+            "point_filter_num": LaunchConfiguration("point_filter_num"),
         }.items(),
     )
 
@@ -107,7 +107,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument("config_file", default_value="mid360.yaml"),
-        DeclareLaunchArgument("point_filter_num", default_value=""),
+        DeclareLaunchArgument("point_filter_num", default_value="3"),
         DeclareLaunchArgument("lidar_config_path", default_value=PathJoinSubstitution([
             FindPackageShare("livox_ros_driver2"), "config", "MID360_config.json"])),
         DeclareLaunchArgument(
